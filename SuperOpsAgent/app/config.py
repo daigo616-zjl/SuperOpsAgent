@@ -26,11 +26,14 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 18000
 
-    # DashScope 配置
-    dashscope_api_key: str = ""  # 默认空字符串，实际使用需从环境变量加载
-    dashscope_api_base: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-    dashscope_model: str = "qwen-max"
-    dashscope_embedding_model: str = "text-embedding-v4"  # v4 支持多种维度（默认 1024）
+    # LLM 网关配置
+    llm_api_key: str = ""  # 默认空字符串，实际使用需从环境变量加载
+    llm_api_base: str = "https://llmx.pandaaiquant.com/v1"
+    llm_model: str = "DeepSeek-V4.1-flash-1214"
+    # Local embedding model configuration.
+    local_embedding_model_path: str = ""
+    local_embedding_device: str = "cpu"
+    local_embedding_dimensions: int = 768
 
     # Milvus Lite 配置
     milvus_lite_path: str = "./data/milvus.db"
@@ -44,7 +47,7 @@ class Settings(BaseSettings):
 
     # RAG 配置
     rag_top_k: int = 5
-    rag_model: str = "qwen-max"  # 使用快速响应模型，不带扩展思考
+    rag_model: str = "DeepSeek-V4.1-flash-1214"
     rag_temperature: float = 0.1
     rag_max_tokens: int = 1200
     rag_enable_thinking: bool = False
@@ -69,10 +72,10 @@ class Settings(BaseSettings):
     llm_circuit_failure_threshold: int = 3
     llm_circuit_recovery_timeout: float = 30.0
     llm_retry_backoff: float = 0.25
-    llm_fallback_model: str = "qwen-turbo"
+    llm_fallback_model: str = "DeepSeek-V4.1-flash-1214"
 
     # 离线评测配置
-    eval_model: str = "qwen-max"
+    eval_model: str = "DeepSeek-V4.1-flash-1214"
     eval_output_dir: str = "eval/reports"
     eval_metric_timeout: int = 90
     eval_faithfulness_timeout: int = 360
@@ -113,7 +116,7 @@ class Settings(BaseSettings):
     memory_redis_ttl_seconds: int = 259200  # 72h 滑动续期
 
     # 长期记忆：抽取与三路存储（PG 强事实 / ES 长文本 / Milvus 语义）
-    memory_extract_model: str = "qwen3.5-flash"
+    memory_extract_model: str = "DeepSeek-V4.1-flash-1214"
     memory_extract_confidence_min: float = 0.6
     memory_extract_max_tokens: int = 800
     memory_facts_max: int = 20

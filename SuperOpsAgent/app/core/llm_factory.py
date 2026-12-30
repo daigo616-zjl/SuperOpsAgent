@@ -1,17 +1,6 @@
-"""LLM 工厂类
-
-使用 LangChain ChatOpenAI 通过 OpenAI 兼容模式调用阿里云 DashScope
-这种方式便于后续切换到其他支持 OpenAI API 的模型提供商
-
-支持的模型提供商（只需修改 base_url 和 api_key）：
-- 阿里云 DashScope: https://dashscope.aliyuncs.com/compatible-mode/v1
-- OpenAI: https://api.openai.com/v1
-- Azure OpenAI: https://{resource}.openai.azure.com
-- 其他兼容 OpenAI API 的服务
-"""
+"""LLM factory for the configured OpenAI-compatible gateway."""
 
 from langchain_openai import ChatOpenAI
-from langchain_qwq import ChatQwen
 from pydantic import SecretStr
 
 from app.config import config
@@ -19,7 +8,31 @@ from app.core.llm_resilience import ResilientChatModel, build_resilient_model
 
 
 class LLMFactory:
-    """LLM 工厂类 - 使用 OpenAI 兼容模式"""
+    """Create chat clients for the configured DeepSeek-compatible gateway."""
+
+    @staticmethod
+    def _create_client(
+        *,
+        model: str,
+        temperature: float,
+        streaming: bool,
+        max_tokens: int | None = None,
+        enable_thinking: bool | None = None,
+        base_url: str | None = None,
+        api_key: str | None = None,
+    ) -> ChatOpenAI:
+        extra_body = {}
+        if enable_thinking is not None:
+            extra_body["enable_thinking"] = enable_thinking
+        return ChatOpenAI(
+            model=model,
+            temperature=temperature,
+            streaming=streaming,
+            max_tokens=max_tokens,
+            base_url=base_url or config.llm_api_base,
+            api_key=SecretStr(api_key or config.llm_api_key),
+            extra_body=extra_body or None,
+        )
 
     @staticmethod
     def create_chat_model(
@@ -29,32 +42,23 @@ class LLMFactory:
         base_url: str | None = None,
         api_key: str | None = None,
     ) -> ResilientChatModel:
-        model = model or config.dashscope_model
-        base_url = base_url or config.dashscope_api_base
-        resolved_api_key = SecretStr(api_key or config.dashscope_api_key)
-
-        # 参考：https://help.aliyun.com/zh/model-studio/getting-started/models
-        extra_body = {}
-        extra_body["stream"] = streaming
-
-        llm = ChatOpenAI(
+        model = model or config.llm_model
+        resolved_base_url = base_url or config.llm_api_base
+        llm = LLMFactory._create_client(
             model=model,
             temperature=temperature,
             streaming=streaming,
-            base_url=base_url,
-            api_key=resolved_api_key,
-            extra_body=extra_body if extra_body else None,
+            base_url=resolved_base_url,
+            api_key=api_key,
         )
-
         fallback = None
         if config.llm_fallback_model and config.llm_fallback_model != model:
-            fallback = ChatOpenAI(
+            fallback = LLMFactory._create_client(
                 model=config.llm_fallback_model,
                 temperature=temperature,
                 streaming=streaming,
-                base_url=base_url,
-                api_key=resolved_api_key,
-                extra_body=extra_body if extra_body else None,
+                base_url=resolved_base_url,
+                api_key=api_key,
             )
         return build_resilient_model(
             llm,
@@ -82,30 +86,29 @@ class LLMFactory:
         max_retries: int | None = None,
         stall_seconds: float | None = None,
     ) -> ResilientChatModel:
-        """创建地域、凭据配置一致的 ChatQwen 客户端。"""
+        """Create a chat client through the configured OpenAI-compatible gateway."""
         resolved_timeout = timeout if timeout is not None else config.llm_timeout
-        resolved_retries = (
-            max_retries if max_retries is not None else config.llm_max_retries
-        )
-        llm = ChatQwen(
+        resolved_retries = max_retries if max_retries is not None else config.llm_max_retries
+        resolved_base_url = base_url or config.llm_api_base
+        llm = LLMFactory._create_client(
             model=model,
             temperature=temperature,
             streaming=streaming,
             max_tokens=max_tokens,
             enable_thinking=enable_thinking,
-            base_url=base_url or config.dashscope_api_base,
-            api_key=SecretStr(api_key or config.dashscope_api_key),
+            base_url=resolved_base_url,
+            api_key=api_key,
         )
         fallback = None
         if config.llm_fallback_model and config.llm_fallback_model != model:
-            fallback = ChatQwen(
+            fallback = LLMFactory._create_client(
                 model=config.llm_fallback_model,
                 temperature=temperature,
                 streaming=streaming,
                 max_tokens=max_tokens,
                 enable_thinking=enable_thinking,
-                base_url=base_url or config.dashscope_api_base,
-                api_key=SecretStr(api_key or config.dashscope_api_key),
+                base_url=resolved_base_url,
+                api_key=api_key,
             )
         return build_resilient_model(
             llm,
@@ -122,5 +125,4 @@ class LLMFactory:
         )
 
 
-# 全局 LLM 工厂实例
 llm_factory = LLMFactory()

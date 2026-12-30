@@ -53,7 +53,7 @@ class MilvusClientManager:
 
     # 常量定义
     COLLECTION_NAME: str = "biz"
-    VECTOR_DIM: int = 1024  # 统一使用 1024 维
+    VECTOR_DIM: int = config.local_embedding_dimensions
     ID_MAX_LENGTH: int = 100
     CONTENT_MAX_LENGTH: int = 8000
 

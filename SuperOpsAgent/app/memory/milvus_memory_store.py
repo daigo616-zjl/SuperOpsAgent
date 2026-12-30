@@ -1,7 +1,7 @@
 """长期记忆：Milvus 非结构化语义存储（仅做语义补充，最低优先级）
 
 独立于业务 collection biz（biz 由索引 worker 管理版本生命周期）。
-使用 IP 度量：text-embedding-v4 向量已归一化，内积即余弦相似度，
+使用 IP 度量：本地向量模型输出已归一化，内积即余弦相似度，
 可直接与 memory_vec_min_score 阈值比较。id = content_hash 天然幂等。
 """
 
@@ -40,7 +40,7 @@ class MilvusMemoryStore:
                 ),
                 FieldSchema(
                     name="vector", dtype=DataType.FLOAT_VECTOR,
-                    dim=1024,
+                    dim=config.local_embedding_dimensions,
                 ),
                 FieldSchema(
                     name="content", dtype=DataType.VARCHAR,

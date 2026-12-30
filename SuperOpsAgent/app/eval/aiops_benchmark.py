@@ -158,7 +158,7 @@ class JudgeClient:
 
         self.model = model or config.eval_model
         self.client = AsyncOpenAI(
-            api_key=config.dashscope_api_key, base_url=config.dashscope_api_base
+            api_key=config.llm_api_key, base_url=config.llm_api_base
         )
 
     async def _chat_json(self, prompt: str) -> dict[str, Any] | None:
@@ -193,14 +193,14 @@ _LL_CALL_COUNT = {"count": 0}
 
 
 def install_llm_call_counter() -> None:
-    """给所有经 LLMFactory 创建的 ChatQwen 精确计数。
+    """给所有经 LLMFactory 创建的 ChatOpenAI 精确计数。
 
-    ChatQwen._agenerate 与 _astream 是两条独立路径（前者直接走 super()，
+    ChatOpenAI._agenerate 与 _astream 是两条独立路径（前者直接走 super()，
     不经 _astream），所以两个都要挂，不会重复计数。"""
     import app.core.llm_factory as llm_factory_module
-    from langchain_qwq import ChatQwen as _RealChatQwen
+    from langchain_openai import ChatOpenAI as _RealChatOpenAI
 
-    class _CountingChatQwen(_RealChatQwen):
+    class _CountingChatOpenAI(_RealChatOpenAI):
         async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs):
             _LL_CALL_COUNT["count"] += 1
             return await super()._agenerate(
@@ -214,7 +214,7 @@ def install_llm_call_counter() -> None:
             ):
                 yield chunk
 
-    llm_factory_module.ChatQwen = _CountingChatQwen
+    llm_factory_module.ChatOpenAI = _CountingChatOpenAI
 
 
 class McpServerManager:

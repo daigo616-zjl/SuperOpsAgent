@@ -1,7 +1,7 @@
 """RAG Agent 服务 - 基于 LangGraph 的智能代理
 
-使用 langchain_qwq 的 ChatQwen 原生集成，
-支持真正的流式输出和更好的模型适配。
+使用 OpenAI 兼容网关的 ChatOpenAI 集成，
+支持真正的流式输出。
 """
 
 from collections.abc import AsyncGenerator
@@ -26,8 +26,7 @@ from app.tools.knowledge_tool import (
     pop_captured_retrieval_trace,
 )
 
-# 阿里千问大模型和 LangChain 集成参考：
-# https://docs.langchain.com/oss/python/integrations/chat/qwen
+# OpenAI 兼容聊天模型和 LangChain 集成。
 
 
 @dataclass(slots=True)
@@ -65,7 +64,7 @@ def _document_sources(documents: list[Any]) -> list[str]:
 
 
 class RagAgentService:
-    """RAG Agent 服务 - 使用 LangGraph + ChatQwen 原生集成"""
+    """RAG Agent 服务 - 使用 LangGraph + ChatOpenAI 集成"""
 
     def __init__(self, streaming: bool = True):
         """初始化 RAG Agent 服务
@@ -99,7 +98,7 @@ class RagAgentService:
         self._agent_initialized = False
 
         logger.info(
-            "RAG Agent 服务初始化完成 (ChatQwen), "
+            "RAG Agent 服务初始化完成 (ChatOpenAI), "
             f"model={self.model_name}, temperature={config.rag_temperature}, "
             f"max_tokens={config.rag_max_tokens}, streaming={streaming}"
         )

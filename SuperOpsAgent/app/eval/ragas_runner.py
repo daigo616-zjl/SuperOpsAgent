@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from loguru import logger
 from openai import AsyncOpenAI
-from ragas.embeddings.base import embedding_factory
+from ragas.embeddings.base import LangchainEmbeddingsWrapper
 from ragas.llms import llm_factory as ragas_llm_factory
 from ragas.metrics.collections import (
     AnswerCorrectness,
@@ -21,6 +21,7 @@ from ragas.metrics.collections import (
 from app.config import config
 from app.eval.answer_generator import EvalAnswerGenerationError, generate_answer_with_context
 from app.eval.dataset import EvalSample
+from app.services.vector_embedding_service import vector_embedding_service
 from app.eval.retrieval_metrics import (
     hit_at_k,
     recall_at_k,
@@ -142,8 +143,8 @@ class BatchedFaithfulness(Faithfulness):
 
 def _build_evaluator_client() -> AsyncOpenAI:
     return AsyncOpenAI(
-        api_key=config.dashscope_api_key,
-        base_url=config.dashscope_api_base,
+        api_key=config.llm_api_key,
+        base_url=config.llm_api_base,
         timeout=config.eval_metric_timeout,
         max_retries=config.eval_client_max_retries,
     )
@@ -162,11 +163,7 @@ def _build_evaluator_llm(client: AsyncOpenAI) -> Any:
 def _build_metrics() -> tuple[AsyncOpenAI, list[Any]]:
     client = _build_evaluator_client()
     evaluator_llm = _build_evaluator_llm(client)
-    evaluator_embeddings = embedding_factory(
-        provider="openai",
-        model=config.dashscope_embedding_model,
-        client=client,
-    )
+    evaluator_embeddings = LangchainEmbeddingsWrapper(vector_embedding_service)
     return (
         client,
         [
