@@ -9,6 +9,7 @@
 .venv/
 .uv-cache/
 .uv-python/
+.runtime/
 __pycache__/
 *.py[cod]
 *.egg-info/
